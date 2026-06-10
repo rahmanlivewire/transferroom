@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>The Transfer Room</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&display=swap');
+  :root{
+    --pitch:#0a1a0f;--pitch-mid:#0f2416;--pitch-light:#163320;
+    --gold:#c9a84c;--gold-bright:#f0c84a;--gold-dim:#7a6228;
+    --white:#f0ede6;--muted:#8a9e8f;--red:#e03e3e;--green:#4caf74;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--pitch);color:var(--white);font-family:'Barlow',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+  .hdr{background:var(--pitch-mid);border-bottom:1px solid var(--gold-dim);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;}
+  .hdr-title{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:20px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);}
+  .hdr-title span{color:var(--white);}
+  .hdr-right{display:flex;align-items:center;gap:8px;}
+  .music-btn{background:transparent;border:1px solid var(--gold-dim);border-radius:5px;padding:4px 9px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);}
+
+  .screen{display:none;padding:24px 18px;max-width:500px;margin:0 auto;}
+  .screen.active{display:block;}
+
+  .hero{text-align:center;margin-bottom:24px;}
+  .hero-icon{font-size:48px;margin-bottom:8px;}
+  .hero-title{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:28px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);line-height:1.1;}
+  .hero-sub{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;}
+  .section-label{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+  .card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px 16px;margin-bottom:12px;}
+  .text-input{width:100%;background:var(--pitch-mid);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:11px 14px;color:var(--white);font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;outline:none;transition:border-color 0.2s;margin-bottom:10px;}
+  .text-input:focus{border-color:var(--gold);}
+  .text-input::placeholder{color:rgba(255,255,255,0.2);font-weight:400;letter-spacing:0;}
+  .btn{width:100%;padding:14px;border-radius:10px;border:none;font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:800;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;outline:none;display:block;margin-bottom:8px;}
+  .btn-gold{background:var(--gold);color:var(--pitch);}
+  .btn-gold:hover{background:var(--gold-bright);transform:translateY(-1px);}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.15);}
+  .btn-ghost:hover{color:var(--white);border-color:rgba(255,255,255,0.3);}
+  .btn-green{background:var(--green);color:var(--pitch);}
+  .btn-green:hover{background:#5dcf87;}
+  .btn-reveal{background:linear-gradient(135deg,#1a3d2a,#0f2416);color:var(--gold);border:2px solid var(--gold);font-size:16px;letter-spacing:3px;}
+  .btn-reveal:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(201,168,76,0.35);}
+  .btn:disabled{opacity:0.35;cursor:not-allowed;transform:none!important;box-shadow:none!important;}
+  .error-msg{color:var(--red);font-size:11px;text-align:center;margin-bottom:8px;display:none;}
+  .divider{height:1px;background:rgba(255,255,255,0.06);margin:14px 0;}
+
+  /* HOME */
+  .home-btns{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
+  .home-btn{padding:18px;border-radius:12px;border:none;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:17px;letter-spacing:2px;text-transform:uppercase;transition:all 0.2s;text-align:left;display:flex;align-items:center;gap:14px;}
+  .home-btn-host{background:linear-gradient(135deg,var(--gold-dim),var(--gold));color:var(--pitch);}
+  .home-btn-join{background:var(--pitch-light);color:var(--white);border:1px solid rgba(255,255,255,0.1);}
+  .home-btn-icon{font-size:28px;}
+
+  /* ROOM CODE */
+  .room-code-display{background:linear-gradient(135deg,var(--pitch-light),var(--pitch-mid));border:2px solid var(--gold);border-radius:16px;padding:20px;text-align:center;margin-bottom:16px;}
+  .room-code-label{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+  .room-code{font-family:'Barlow Condensed',sans-serif;font-size:52px;font-weight:900;color:var(--gold);letter-spacing:8px;line-height:1;}
+  .room-code-sub{font-size:11px;color:var(--muted);margin-top:6px;}
+
+  /* PLAYER LIST */
+  .player-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.05);}
+  .player-row:last-child{border-bottom:none;}
+  .player-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+  .player-row-name{flex:1;font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;}
+  .player-status{font-size:10px;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border-radius:4px;}
+  .status-joined{background:rgba(76,175,116,0.2);color:var(--green);}
+  .status-waiting{background:rgba(255,255,255,0.06);color:var(--muted);}
+
+  /* BUDGETS BAR */
+  .budgets-bar{background:var(--pitch-light);border-bottom:1px solid rgba(201,168,76,0.15);padding:8px 14px;display:flex;gap:7px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .budget-pill{flex-shrink:0;display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,0.04);border-radius:7px;padding:5px 9px;min-width:76px;position:relative;border:1.5px solid transparent;}
+  .budget-pill.full{opacity:0.45;}
+  .b-name{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;}
+  .b-amount{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:13px;color:var(--white);}
+  .b-count{font-size:9px;color:var(--muted);}
+  .full-badge{position:absolute;top:-5px;right:-5px;background:var(--gold);color:var(--pitch);font-family:'Barlow Condensed',sans-serif;font-size:7px;font-weight:900;letter-spacing:1px;padding:1px 4px;border-radius:3px;display:none;}
+  .budget-pill.full .full-badge{display:block;}
+
+  /* PROGRESS */
+  .progress-bar{padding:10px 18px 0;}
+  .progress-label{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+  .progress-slots{display:flex;gap:3px;flex-wrap:wrap;}
+  .slot-pip{font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;text-transform:uppercase;background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid rgba(255,255,255,0.06);}
+  .slot-pip.done{background:rgba(201,168,76,0.12);color:var(--gold);border-color:var(--gold-dim);}
+  .slot-pip.active{background:var(--gold);color:var(--pitch);border-color:var(--gold);}
+
+  /* PLAYER CARD */
+  .player-card{background:linear-gradient(145deg,var(--pitch-mid),var(--pitch-light));border:1px solid rgba(201,168,76,0.3);border-radius:14px;overflow:hidden;margin-bottom:16px;animation:cardPop 0.5s cubic-bezier(0.34,1.56,0.64,1) both;}
+  @keyframes cardPop{from{opacity:0;transform:scale(0.88) translateY(14px);}to{opacity:1;transform:scale(1) translateY(0);}}
+  .card-banner{background:linear-gradient(135deg,var(--gold-dim),var(--gold));padding:7px 14px;display:flex;align-items:center;justify-content:space-between;}
+  .card-pos-label{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--pitch);}
+  .card-round{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;color:var(--pitch);opacity:0.65;}
+  .mystery-body{padding:22px 18px;display:flex;align-items:center;gap:14px;}
+  .mystery-icon{font-size:52px;line-height:1;flex-shrink:0;}
+  .mystery-title{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:900;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+  .mystery-hint{font-size:11px;color:var(--muted);opacity:0.55;margin-top:3px;}
+  .revealed-body{padding:18px;display:flex;align-items:center;gap:14px;animation:revealPop 0.5s cubic-bezier(0.34,1.4,0.64,1) both;}
+  @keyframes revealPop{from{opacity:0;transform:scale(0.7);}to{opacity:1;transform:scale(1);}}
+  .p-emoji{font-size:46px;line-height:1;flex-shrink:0;}
+  .p-info{flex:1;min-width:0;}
+  .p-name{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:900;line-height:1;color:var(--white);margin-bottom:2px;}
+  .p-meta{font-size:11px;color:var(--muted);line-height:1.6;}
+  .p-meta strong{color:var(--gold);}
+  .pos-badge{display:inline-block;font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:800;letter-spacing:1.5px;padding:2px 6px;border-radius:3px;text-transform:uppercase;margin-top:3px;background:rgba(201,168,76,0.18);color:var(--gold);border:1px solid rgba(201,168,76,0.28);}
+  .p-ovr{flex-shrink:0;text-align:center;}
+  .ovr-num{font-family:'Barlow Condensed',sans-serif;font-size:38px;font-weight:900;color:var(--gold);line-height:1;}
+  .ovr-lbl{font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);}
+
+  /* BID INPUT */
+  .bid-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:18px;margin-bottom:14px;}
+  .bid-card-title{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;}
+  .bid-number-input{background:var(--pitch-mid);border:2px solid rgba(255,255,255,0.12);border-radius:10px;padding:14px;color:var(--white);font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;width:100%;text-align:center;-moz-appearance:textfield;outline:none;transition:border-color 0.2s;margin-bottom:6px;}
+  .bid-number-input::-webkit-outer-spin-button,.bid-number-input::-webkit-inner-spin-button{-webkit-appearance:none;}
+  .bid-submitted-msg{text-align:center;padding:16px;background:rgba(76,175,116,0.12);border:1px solid rgba(76,175,116,0.25);border-radius:10px;margin-bottom:14px;}
+  .bid-submitted-msg .check{font-size:28px;margin-bottom:4px;}
+  .bid-submitted-msg .msg{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;color:var(--green);}
+  .bid-submitted-msg .submsg{font-size:11px;color:var(--muted);margin-top:3px;}
+  .locked-msg{text-align:center;padding:14px;background:rgba(201,168,76,0.06);border:1px solid rgba(201,168,76,0.15);border-radius:10px;margin-bottom:14px;}
+  .locked-msg .lock-icon{font-size:24px;margin-bottom:4px;}
+  .locked-msg .lock-text{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;color:var(--gold);}
+
+  /* HOST BID REVIEW */
+  .bids-grid{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+  .bid-row{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.04);}
+  .bid-row.winner-row{background:rgba(201,168,76,0.14);border:1px solid rgba(201,168,76,0.28);}
+  .bid-row.locked-row{opacity:0.35;}
+  .bid-row-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;}
+  .bid-row-amount{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:15px;color:var(--white);}
+  .bid-row-status{font-size:9px;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 6px;border-radius:3px;margin-left:6px;}
+  .waiting-badge{background:rgba(255,200,50,0.15);color:var(--gold);}
+  .winner-badge-s{color:var(--gold);font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif;}
+
+  /* ROSTERS */
+  .roster-wrap{padding:0 0 16px;}
+  .roster-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;overflow:hidden;margin-bottom:8px;}
+  .roster-hdr{padding:7px 11px;font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;}
+  .roster-items{padding:6px 11px;display:flex;flex-direction:column;gap:3px;}
+  .roster-item{display:flex;justify-content:space-between;align-items:center;font-size:12px;}
+  .r-pos{font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);min-width:26px;}
+  .r-name{font-weight:600;font-size:13px;flex:1;margin:0 7px;}
+  .r-price{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;color:var(--gold);}
+
+  /* PODIUM */
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:16px 0;}
+  .pod-slot{display:flex;flex-direction:column;align-items:center;flex:1;max-width:110px;}
+  .pod-name{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;text-align:center;}
+  .pod-ovr{font-size:10px;color:var(--muted);margin-bottom:3px;}
+  .pod-block{width:100%;border-radius:7px 7px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:8px;}
+  .pod-block.p1{background:linear-gradient(180deg,rgba(201,168,76,0.4),rgba(201,168,76,0.12));border:1px solid var(--gold-dim);height:90px;}
+  .pod-block.p2{background:linear-gradient(180deg,rgba(180,180,180,0.28),rgba(180,180,180,0.08));border:1px solid rgba(180,180,180,0.28);height:65px;}
+  .pod-block.p3{background:linear-gradient(180deg,rgba(160,100,50,0.28),rgba(160,100,50,0.08));border:1px solid rgba(160,100,50,0.28);height:48px;}
+  .pod-medal{font-size:24px;margin-bottom:3px;}
+  .pod-pos{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:800;letter-spacing:2px;}
+  .pod-pos.p1{color:var(--gold);}
+  .pod-pos.p2{color:#b4b4b4;}
+  .pod-pos.p3{color:#a06432;}
+  .pod-spend{font-size:9px;color:var(--muted);margin-top:2px;}
+
+  /* VALUE RANKING */
+  .value-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:9px;margin-bottom:7px;}
+  .v-rank{font-size:20px;width:28px;text-align:center;flex-shrink:0;}
+  .v-info{flex:1;}
+  .v-name{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:800;letter-spacing:1px;text-transform:uppercase;}
+  .v-detail{font-size:10px;color:var(--muted);margin-top:2px;}
+  .v-score{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:900;text-align:right;}
+  .v-score-lbl{font-size:8px;color:var(--muted);text-align:right;letter-spacing:1px;text-transform:uppercase;}
+
+  /* PITCH */
+  .pitch-card{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);margin-bottom:14px;}
+  .pitch-hdr{padding:9px 13px;font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;}
+  .pitch-graphic{position:relative;width:100%;background:#0d5c2e;}
+  .pitch-svg{width:100%;display:block;}
+  .pitch-tokens{position:absolute;inset:0;}
+  .p-token{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;}
+  .t-circle{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 6px rgba(0,0,0,0.5);font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:11px;color:#fff;}
+  .t-name{font-family:'Barlow Condensed',sans-serif;font-size:8px;font-weight:700;color:var(--white);text-shadow:0 1px 3px rgba(0,0,0,0.9);max-width:54px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .t-pos{font-family:'Barlow Condensed',sans-serif;font-size:7px;color:rgba(255,255,255,0.55);text-shadow:0 1px 3px rgba(0,0,0,0.9);}
+
+  /* WAITING */
+  .waiting-screen{text-align:center;padding:40px 20px;}
+  .spinner{width:40px;height:40px;border:3px solid rgba(201,168,76,0.15);border-top-color:var(--gold);border-radius:50%;animation:spin 0.9s linear infinite;margin:0 auto 14px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .waiting-title{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px;}
+  .waiting-sub{font-size:12px;color:var(--muted);}
+
+  /* MY BUDGET */
+  .my-budget-badge{background:linear-gradient(135deg,var(--pitch-light),var(--pitch-mid));border:1px solid rgba(201,168,76,0.25);border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .my-budget-label{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+  .my-budget-val{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;color:var(--gold);}
+  .my-budget-count{font-size:10px;color:var(--muted);margin-top:1px;text-align:right;}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-title">THE <span>TRANSFER</span> ROOM</div>
+  <div class="hdr-right">
+    <div id="hdr-role" style="font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);"></div>
+    <button class="music-btn" onclick="toggleMusic()">🔇 MUSIC</button>
+  </div>
+</header>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="hero">
+    <div class="hero-icon">🏟️</div>
+    <div class="hero-title">The Transfer<br>Room</div>
+    <div class="hero-sub">FC 26 ratings · 7-player squads · $500M budget<br>Multiplayer auction — Jackbox style</div>
+  </div>
+  <div class="home-btns">
+    <button class="home-btn home-btn-host" onclick="hostCreateRoom()">
+      <span class="home-btn-icon">👑</span>
+      <div>
+        <div>Host a Game</div>
+        <div style="font-size:11px;font-weight:400;letter-spacing:1px;opacity:0.75;margin-top:2px;">Create a room · share the code · run the auction</div>
+      </div>
+    </button>
+    <button class="home-btn home-btn-join" onclick="showScreen('screen-join')">
+      <span class="home-btn-icon">🎮</span>
+      <div>
+        <div>Join a Game</div>
+        <div style="font-size:11px;font-weight:400;letter-spacing:1px;opacity:0.6;margin-top:2px;">Enter room code · bid on your own device</div>
+      </div>
+    </button>
+  </div>
+</div>
+
+<!-- HOST LOBBY -->
+<div id="screen-host-lobby" class="screen">
+  <div class="room-code-display">
+    <div class="room-code-label">Room Code</div>
+    <div class="room-code" id="room-code-text">——</div>
+    <div class="room-code-sub">Everyone joins at the same URL using this code</div>
+  </div>
+  <div class="section-label">Players Joined</div>
+  <div class="card" style="padding:8px 14px;min-height:60px;">
+    <div id="lobby-players-list">
+      <div style="color:var(--muted);font-size:12px;padding:8px 0;text-align:center;">No players yet — share the code!</div>
+    </div>
+  </div>
+  <div id="lobby-count-hint" style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:12px;">0 players joined</div>
+  <button class="btn btn-gold" id="start-game-btn" onclick="hostStartGame()" disabled>Start Auction →</button>
+  <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px;">Minimum 1 player needed to start</div>
+</div>
+
+<!-- JOIN -->
+<div id="screen-join" class="screen">
+  <div class="hero" style="margin-bottom:16px;">
+    <div class="hero-icon">🎮</div>
+    <div class="hero-title">Join Game</div>
+    <div class="hero-sub">Enter the room code from the host</div>
+  </div>
+  <div class="section-label">Room Code</div>
+  <input class="text-input" id="join-code-input" type="text" placeholder="e.g. 4829" maxlength="6"
+    style="text-align:center;font-size:32px;letter-spacing:8px;"
+    oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+  <div class="section-label" style="margin-top:4px;">Your Name</div>
+  <input class="text-input" id="join-name-input" type="text" placeholder="Enter your name" maxlength="20"
+    onkeydown="if(event.key==='Enter')joinGame()">
+  <div class="error-msg" id="join-error"></div>
+  <button class="btn btn-gold" onclick="joinGame()">Join →</button>
+  <button class="btn btn-ghost" onclick="showScreen('screen-home')">← Back</button>
+</div>
+
+<!-- PLAYER WAITING -->
+<div id="screen-player-waiting" class="screen">
+  <div class="waiting-screen">
+    <div class="spinner"></div>
+    <div class="waiting-title">You're in!</div>
+    <div class="waiting-sub" id="player-waiting-msg">Waiting for the host to start the auction…</div>
+  </div>
+  <div id="player-waiting-others" style="margin-top:8px;"></div>
+</div>
+
+<!-- HOST GAME -->
+<div id="screen-host-game" class="screen" style="padding:0;">
+  <div class="budgets-bar" id="host-budgets-bar"></div>
+  <div class="progress-bar">
+    <div class="progress-label">Rounds</div>
+    <div class="progress-slots" id="host-progress-slots"></div>
+  </div>
+  <div style="padding:16px 18px 20px;">
+    <div id="host-auction-stage"></div>
+    <div id="host-roster-section"></div>
+  </div>
+</div>
+
+<!-- PLAYER GAME -->
+<div id="screen-player-game" class="screen" style="padding:14px 18px;">
+  <div class="my-budget-badge">
+    <div><div class="my-budget-label">My Budget</div><div class="my-budget-val" id="player-budget-val">$500M</div></div>
+    <div style="text-align:right;"><div class="my-budget-count" id="player-squad-count">0 / 7 players</div></div>
+  </div>
+  <div id="player-auction-stage"></div>
+</div>
+
+<!-- COMPLETE -->
+<div id="screen-complete" class="screen">
+  <div id="complete-content"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getDatabase, ref, set, get, update, onValue, off, remove }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDeMHrwmFBP24oB9PY7O5DDf6ZCFRy8m6o",
+  authDomain: "transfer-room.firebaseapp.com",
+  databaseURL: "https://transfer-room-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "transfer-room",
+  storageBucket: "transfer-room.firebasestorage.app",
+  messagingSenderId: "1034055746380",
+  appId: "1:1034055746380:web:f6d6e15d46ab23f349c5e9"
+};
+const fbApp = initializeApp(firebaseConfig);
+const db    = getDatabase(fbApp);
+
+// ── PLAYER DATABASE ───────────────────────────────────────────────────────────
+const PLAYERS = [
+  {name:"Thibaut Courtois",club:"Real Madrid",nat:"🇧🇪",rating:89,subPos:"GK",key:"Age 33 · Cross Claimer+"},
+  {name:"Gianluigi Donnarumma",club:"Man City",nat:"🇮🇹",rating:89,subPos:"GK",key:"Age 26 · Deflector+"},
+  {name:"Alisson",club:"Liverpool",nat:"🇧🇷",rating:89,subPos:"GK",key:"Age 32 · Command of Area+"},
+  {name:"Mike Maignan",club:"AC Milan",nat:"🇫🇷",rating:87,subPos:"GK",key:"Age 29 · Rush Out+"},
+  {name:"Marc-André ter Stegen",club:"Barcelona",nat:"🇩🇪",rating:86,subPos:"GK",key:"Age 33 · Footwork+"},
+  {name:"Gregor Kobel",club:"Dortmund",nat:"🇨🇭",rating:86,subPos:"GK",key:"Age 27 · Deflector+"},
+  {name:"Andriy Lunin",club:"Real Madrid",nat:"🇺🇦",rating:84,subPos:"GK",key:"Age 25 · Rising star"},
+  {name:"Virgil van Dijk",club:"Liverpool",nat:"🇳🇱",rating:90,subPos:"CB",key:"Age 33 · Intercept+"},
+  {name:"Gabriel Magalhães",club:"Arsenal",nat:"🇧🇷",rating:88,subPos:"CB",key:"Age 27 · Bruiser+"},
+  {name:"Alessandro Bastoni",club:"Inter Milan",nat:"🇮🇹",rating:87,subPos:"CB",key:"Age 26 · Ball-playing CB"},
+  {name:"Marquinhos",club:"PSG",nat:"🇧🇷",rating:87,subPos:"CB",key:"Age 31 · Intercept+"},
+  {name:"William Saliba",club:"Arsenal",nat:"🇫🇷",rating:87,subPos:"CB",key:"Age 24 · Anticipate+"},
+  {name:"Rúben Dias",club:"Man City",nat:"🇵🇹",rating:86,subPos:"CB",key:"Age 27 · Intercept+"},
+  {name:"Micky van de Ven",club:"Tottenham",nat:"🇳🇱",rating:84,subPos:"CB",key:"Age 24 · Rapid+ · 90 PAC"},
+  {name:"Nuno Mendes",club:"PSG",nat:"🇵🇹",rating:88,subPos:"LB",key:"Age 23 · Quick Step+ · 95 PAC"},
+  {name:"Federico Dimarco",club:"Inter Milan",nat:"🇮🇹",rating:86,subPos:"LB",key:"Age 27 · Crossing specialist"},
+  {name:"Joško Gvardiol",club:"Man City",nat:"🇭🇷",rating:85,subPos:"LB",key:"Age 23 · Block+"},
+  {name:"Marc Cucurella",club:"Chelsea",nat:"🇪🇸",rating:85,subPos:"LB",key:"Age 26 · Jockey+"},
+  {name:"Theo Hernández",club:"Al Hilal",nat:"🇫🇷",rating:84,subPos:"LB",key:"Age 27 · 90 PAC"},
+  {name:"Alphonso Davies",club:"Real Madrid",nat:"🇨🇦",rating:83,subPos:"LB",key:"Age 24 · Rapid+"},
+  {name:"Alejandro Balde",club:"Barcelona",nat:"🇪🇸",rating:82,subPos:"LB",key:"Age 21 · Young gun"},
+  {name:"Achraf Hakimi",club:"PSG",nat:"🇲🇦",rating:89,subPos:"RB",key:"Age 26 · Relentless+"},
+  {name:"Trent Alexander-Arnold",club:"Real Madrid",nat:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",rating:87,subPos:"RB",key:"Age 26 · Incisive Pass+"},
+  {name:"Joshua Kimmich",club:"Bayern Munich",nat:"🇩🇪",rating:89,subPos:"RB",key:"Age 30 · Tiki Taka+"},
+  {name:"Dani Carvajal",club:"Real Madrid",nat:"🇪🇸",rating:85,subPos:"RB",key:"Age 33 · UCL record"},
+  {name:"Jules Koundé",club:"Barcelona",nat:"🇫🇷",rating:85,subPos:"RB",key:"Age 26 · Technical+"},
+  {name:"Denzel Dumfries",club:"Inter Milan",nat:"🇳🇱",rating:83,subPos:"RB",key:"Age 28 · Relentless+"},
+  {name:"Malo Gusto",club:"Chelsea",nat:"🇫🇷",rating:81,subPos:"RB",key:"Age 22 · Rapid+"},
+  {name:"Rodri",club:"Man City",nat:"🇪🇸",rating:90,subPos:"CM",key:"Age 29 · Ballon d'Or · Tiki Taka+"},
+  {name:"Jude Bellingham",club:"Real Madrid",nat:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",rating:90,subPos:"CM",key:"Age 22 · Relentless+"},
+  {name:"Vitinha",club:"PSG",nat:"🇵🇹",rating:89,subPos:"CM",key:"Age 25 · Technical+"},
+  {name:"Pedri",club:"Barcelona",nat:"🇪🇸",rating:89,subPos:"CM",key:"Age 23 · First Touch+"},
+  {name:"Kevin De Bruyne",club:"Man City",nat:"🇧🇪",rating:88,subPos:"CM",key:"Age 34 · 92 PAS"},
+  {name:"Federico Valverde",club:"Real Madrid",nat:"🇺🇾",rating:89,subPos:"CM",key:"Age 26 · Relentless+"},
+  {name:"Florian Wirtz",club:"Liverpool",nat:"🇩🇪",rating:89,subPos:"CM",key:"Age 22 · Technical+"},
+  {name:"Jamal Musiala",club:"Bayern Munich",nat:"🇩🇪",rating:88,subPos:"CM",key:"Age 22 · Rapid+"},
+  {name:"Gavi",club:"Barcelona",nat:"🇪🇸",rating:87,subPos:"CM",key:"Age 20 · Tiki Taka+"},
+  {name:"Declan Rice",club:"Arsenal",nat:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",rating:87,subPos:"CM",key:"Age 26 · Intercept+"},
+  {name:"Nicolo Barella",club:"Inter Milan",nat:"🇮🇹",rating:87,subPos:"CM",key:"Age 27 · Relentless+"},
+  {name:"Toni Kroos",club:"Real Madrid",nat:"🇩🇪",rating:87,subPos:"CM",key:"Age 35 · Incisive Pass+"},
+  {name:"Vinícius Júnior",club:"Real Madrid",nat:"🇧🇷",rating:89,subPos:"LW",key:"Age 25 · Rapid+ · Ballon d'Or"},
+  {name:"Raphinha",club:"Barcelona",nat:"🇧🇷",rating:89,subPos:"LW",key:"Age 28 · Rapid+ · +5 OVR"},
+  {name:"Leroy Sané",club:"Bayern Munich",nat:"🇩🇪",rating:86,subPos:"LW",key:"Age 29 · Rapid+"},
+  {name:"Marcus Rashford",club:"Aston Villa",nat:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",rating:84,subPos:"LW",key:"Age 27 · Rapid+"},
+  {name:"Kingsley Coman",club:"Bayern Munich",nat:"🇫🇷",rating:84,subPos:"LW",key:"Age 28 · Quick Step+"},
+  {name:"Federico Chiesa",club:"Liverpool",nat:"🇮🇹",rating:83,subPos:"LW",key:"Age 27 · Rapid+"},
+  {name:"Noni Madueke",club:"Chelsea",nat:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",rating:82,subPos:"LW",key:"Age 23 · Trickster+"},
+  {name:"Mohamed Salah",club:"Liverpool",nat:"🇪🇬",rating:91,subPos:"RW",key:"Age 33 · #1 FC 26 · Finesse Shot+"},
+  {name:"Lamine Yamal",club:"Barcelona",nat:"🇪🇸",rating:89,subPos:"RW",key:"Age 18 · +8 OVR · Technical+"},
+  {name:"Bukayo Saka",club:"Arsenal",nat:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",rating:88,subPos:"RW",key:"Age 23 · Rapid+"},
+  {name:"Ousmane Dembélé",club:"PSG",nat:"🇫🇷",rating:90,subPos:"RW",key:"Age 28 · 93 DRI · Ballon d'Or"},
+  {name:"Khvicha Kvaratskhelia",club:"PSG",nat:"🇬🇪",rating:87,subPos:"RW",key:"Age 24 · Trickster+"},
+  {name:"Heung-min Son",club:"Tottenham",nat:"🇰🇷",rating:86,subPos:"RW",key:"Age 33 · Finesse Shot+"},
+  {name:"Bernardo Silva",club:"Man City",nat:"🇵🇹",rating:86,subPos:"RW",key:"Age 31 · Tiki Taka+"},
+  {name:"Kylian Mbappé",club:"Real Madrid",nat:"🇫🇷",rating:91,subPos:"ST",key:"Age 26 · 96 PAC · Quick Step+"},
+  {name:"Erling Haaland",club:"Man City",nat:"🇳🇴",rating:90,subPos:"ST",key:"Age 25 · Low Driven Shot+"},
+  {name:"Harry Kane",club:"Bayern Munich",nat:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",rating:89,subPos:"ST",key:"Age 32 · 93 SHO · Finesse Shot+"},
+  {name:"Robert Lewandowski",club:"Barcelona",nat:"🇵🇱",rating:88,subPos:"ST",key:"Age 37 · Finesse Shot+"},
+  {name:"Lautaro Martínez",club:"Inter Milan",nat:"🇦🇷",rating:88,subPos:"ST",key:"Age 27 · Anticipate+"},
+  {name:"Alexander Isak",club:"Newcastle",nat:"🇸🇪",rating:88,subPos:"ST",key:"Age 26 · Rapid+"},
+  {name:"Viktor Gyökeres",club:"Sporting CP",nat:"🇸🇪",rating:87,subPos:"ST",key:"Age 27 · 90 PHY · Relentless+"},
+  {name:"Omar Marmoush",club:"Man City",nat:"🇪🇬",rating:84,subPos:"ST",key:"Age 26 · Rapid+ · 89 PAC"},
+];
+PLAYERS.forEach(p=>{
+  p.slotType=['GK','CB','LB','RB'].includes(p.subPos)?'DEF':p.subPos==='ST'?'ST':'MID';
+});
+
+const PALETTE=[
+  {color:'#4a9eda',light:'#a0d4f5',bg:'rgba(74,158,218,'},
+  {color:'#da4a9e',light:'#f5a0d4',bg:'rgba(218,74,158,'},
+  {color:'#da9a4a',light:'#f5d4a0',bg:'rgba(218,154,74,'},
+  {color:'#9b59b6',light:'#d4a0f5',bg:'rgba(155,89,182,'},
+  {color:'#4ada96',light:'#a0f5d4',bg:'rgba(74,218,150,'},
+  {color:'#da4a4a',light:'#f5a0a0',bg:'rgba(218,74,74,'},
+];
+
+const MAX_SQUAD=7, BUDGET=500;
+
+// ── LOCAL STATE ───────────────────────────────────────────────────────────────
+let myRole=null, myName=null, myRoomCode=null, localGame=null, hostQueues=null;
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function fmt(n){return n>=1000?`$${(n/1000).toFixed(n%1000===0?0:1)}B`:`$${n}M`;}
+function getSlotEmoji(t){return{DEF:'🛡️',MID:'⚙️',ST:'⚽'}[t]||'⚽';}
+function genCode(){return String(Math.floor(1000+Math.random()*9000));}
+function palFor(name,participants){
+  const idx=participants.indexOf(name);
+  return idx>=0?PALETTE[idx%PALETTE.length]:PALETTE[0];
+}
+function pHex(name,participants){return palFor(name,participants).color;}
+function pBg(name,participants,a){return palFor(name,participants).bg+a+')';}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+window.showScreen=showScreen;
+
+// ── HOST: CREATE ROOM (no setup screen — straight to lobby) ───────────────────
+window.hostCreateRoom = async () => {
+  const code=genCode();
+  myRoomCode=code; myRole='host'; myName='HOST';
+  document.getElementById('hdr-role').textContent='HOST';
+
+  const gameState={
+    phase:'lobby',
+    participants:[],          // players add themselves on join
+    auctionSlots:[],          // built when host starts (knows player count then)
+    slotIndex:0,
+    currentPlayer:null,
+    bids:{},
+    budgets:{},
+    rosters:{},
+    createdAt:Date.now(),
+  };
+
+  await set(ref(db,`rooms/${code}`),gameState);
+  document.getElementById('room-code-text').textContent=code;
+  showScreen('screen-host-lobby');
+  listenToGame(code);
+};
+
+// ── PLAYER: JOIN ──────────────────────────────────────────────────────────────
+window.joinGame = async () => {
+  const code=document.getElementById('join-code-input').value.trim();
+  const name=document.getElementById('join-name-input').value.trim();
+  const errEl=document.getElementById('join-error');
+
+  if(!code||code.length<4){errEl.textContent='Enter a valid 4-digit room code.';errEl.style.display='block';return;}
+  if(!name){errEl.textContent='Enter your name.';errEl.style.display='block';return;}
+
+  const snap=await get(ref(db,`rooms/${code}`));
+  if(!snap.exists()){errEl.textContent='Room not found. Check the code with the host.';errEl.style.display='block';return;}
+
+  const game=snap.val();
+  if(game.phase==='complete'){errEl.textContent='This game has already ended.';errEl.style.display='block';return;}
+  if(game.phase!=='lobby'){errEl.textContent='This game has already started. Ask the host to start a new one.';errEl.style.display='block';return;}
+
+  // Check name not already taken
+  const existing=game.participants||[];
+  if(existing.map(n=>n.toLowerCase()).includes(name.toLowerCase())){
+    errEl.textContent=`"${name}" is already taken. Use a different name.`;
+    errEl.style.display='block';return;
+  }
+
+  errEl.style.display='none';
+  myRoomCode=code; myRole='player'; myName=name;
+  document.getElementById('hdr-role').textContent=name.toUpperCase();
+
+  // Add player to participants list and initialise their budget/roster
+  // Note: Firebase drops empty arrays — use null as placeholder, reads use || []
+  const newParticipants=[...existing,name];
+  const budgetUpdate={[`rooms/${code}/participants`]:newParticipants};
+  budgetUpdate[`rooms/${code}/budgets/${name}`]=BUDGET;
+  budgetUpdate[`rooms/${code}/rosters/${name}`]=null;
+  await update(ref(db),budgetUpdate);
+
+  showScreen('screen-player-waiting');
+  listenToGame(code);
+};
+
+// ── FIREBASE LISTENER ─────────────────────────────────────────────────────────
+let gameListenerRef=null;
+function listenToGame(code){
+  if(gameListenerRef) off(gameListenerRef);
+  gameListenerRef=ref(db,`rooms/${code}`);
+  onValue(gameListenerRef,snap=>{
+    if(!snap.exists())return;
+    localGame=snap.val();
+    if(myRole==='host') renderHostView(localGame);
+    else                renderPlayerView(localGame);
+  });
+}
+
+// ── HOST RENDER ───────────────────────────────────────────────────────────────
+function renderHostView(g){
+  const {phase,participants=[]}=g;
+
+  if(phase==='lobby'){
+    const list=document.getElementById('lobby-players-list');
+    if(participants.length===0){
+      list.innerHTML='<div style="color:var(--muted);font-size:12px;padding:8px 0;text-align:center;">No players yet — share the code!</div>';
+    } else {
+      list.innerHTML='';
+      participants.forEach((nm,i)=>{
+        const col=PALETTE[i%PALETTE.length].color;
+        const row=document.createElement('div');
+        row.className='player-row';
+        row.innerHTML=`<div class="player-dot" style="background:${col}"></div>
+          <div class="player-row-name">${nm}</div>
+          <div class="player-status status-joined">Joined ✓</div>`;
+        list.appendChild(row);
+      });
+    }
+    const n=participants.length;
+    document.getElementById('lobby-count-hint').textContent=
+      n===0?'0 players joined':`${n} player${n===1?'':'s'} joined`;
+    document.getElementById('start-game-btn').disabled=n<1;
+    return;
+  }
+
+  showScreen('screen-host-game');
+  renderHostBudgetsBar(g);
+  renderHostProgress(g);
+
+  if(phase==='pre-reveal')       renderHostPreReveal(g);
+  else if(phase==='bidding')     renderHostBidding(g);
+  else if(phase==='reviewing')   renderHostReview(g);
+  else if(phase==='tiebreak')    renderHostTiebreak(g);
+  else if(phase==='complete'){showScreen('screen-complete');renderCompleteScreen(g);return;}
+
+  renderHostRosters(g);
+}
+
+function renderHostBudgetsBar(g){
+  const bar=document.getElementById('host-budgets-bar');
+  bar.innerHTML='';
+  (g.participants||[]).forEach((nm,i)=>{
+    const col=PALETTE[i%PALETTE.length].color;
+    const roster=g.rosters[nm]||[];
+    const full=roster.length>=MAX_SQUAD;
+    const pill=document.createElement('div');
+    pill.className='budget-pill'+(full?' full':'');
+    pill.style.borderColor=col;
+    pill.innerHTML=`<div class="full-badge">FULL</div>
+      <div class="b-name" style="color:${col}">${nm}</div>
+      <div class="b-amount">${fmt(g.budgets[nm]??BUDGET)}</div>
+      <div class="b-count">${roster.length}/${MAX_SQUAD}</div>`;
+    bar.appendChild(pill);
+  });
+}
+
+function renderHostProgress(g){
+  const el=document.getElementById('host-progress-slots');
+  el.innerHTML='';
+  const slots=g.auctionSlots||[];
+  const defC=slots.filter(s=>s.slotType==='DEF').length;
+  const midC=slots.filter(s=>s.slotType==='MID').length;
+  slots.forEach((slot,i)=>{
+    const pip=document.createElement('div');
+    const cls=i<g.slotIndex?'done':(i===g.slotIndex&&g.phase!=='complete'?'active':'');
+    pip.className='slot-pip'+(cls?' '+cls:'');
+    pip.textContent=slot.slotType==='DEF'?`D${i+1}`:slot.slotType==='MID'?`M${i-defC+1}`:`S${i-defC-midC+1}`;
+    el.appendChild(pip);
+  });
+}
+
+function renderHostPreReveal(g){
+  const slot=g.auctionSlots[g.slotIndex];
+  const q=hostQueues?hostQueues[slot.slotType]:[];
+  document.getElementById('host-auction-stage').innerHTML=`
+    <div class="player-card">
+      <div class="card-banner">
+        <div class="card-pos-label">${slot.label}</div>
+        <div class="card-round">Round ${g.slotIndex+1} of ${g.auctionSlots.length}</div>
+      </div>
+      <div class="mystery-body">
+        <div class="mystery-icon">❓</div>
+        <div><div class="mystery-title">Mystery<br>Player</div><div class="mystery-hint">Tap reveal — shows on all devices</div></div>
+      </div>
+    </div>
+    <button class="btn btn-reveal" onclick="hostReveal()">⚡ Reveal Player</button>
+    ${q&&q.length>1?`<div style="text-align:center;font-size:11px;color:var(--muted);margin-top:8px;cursor:pointer;text-decoration:underline;" onclick="hostSkip()">Skip this player →</div>`:''}
+  `;
+}
+
+function renderHostBidding(g){
+  const player=PLAYERS.find(p=>p.name===g.currentPlayer);
+  if(!player)return;
+  const slot=g.auctionSlots[g.slotIndex];
+  const bids=g.bids||{};
+  const eligible=(g.participants||[]).filter(nm=>!isLockedOut(nm,player,g));
+  const bidsIn=eligible.filter(nm=>bids[nm]!==undefined&&bids[nm]!==null&&bids[nm]!=='');
+  // If nobody is eligible (all locked out), treat as all-in so host can proceed
+  const allIn=eligible.length===0||(eligible.length>0&&bidsIn.length===eligible.length);
+
+  const bidRows=(g.participants||[]).map((nm,i)=>{
+    const col=PALETTE[i%PALETTE.length].color;
+    const locked=isLockedOut(nm,player,g);
+    const has=bids[nm]!==undefined&&bids[nm]!==null&&bids[nm]!=='';
+    return `<div class="bid-row ${locked?'locked-row':''}">
+      <div class="bid-row-name" style="color:${col}">${nm}${locked?' 🔒':''}</div>
+      ${locked?`<span class="bid-row-status" style="background:rgba(255,255,255,0.06);color:var(--muted)">LOCKED</span>`:
+        has?`<span class="bid-row-status" style="background:rgba(76,175,116,0.15);color:var(--green)">BID IN ✓</span>`:
+        `<span class="bid-row-status waiting-badge">WAITING…</span>`}
+    </div>`;
+  }).join('');
+
+  document.getElementById('host-auction-stage').innerHTML=`
+    <div class="player-card">
+      <div class="card-banner"><div class="card-pos-label">${slot.label}</div><div class="card-round">${player.nat} ${player.club}</div></div>
+      <div class="revealed-body">
+        <div class="p-emoji">${getSlotEmoji(slot.slotType)}</div>
+        <div class="p-info">
+          <div class="p-name">${player.name}</div>
+          <span class="pos-badge">${player.subPos}</span>
+          <div class="p-meta" style="margin-top:4px">${player.key}<br><strong>${player.rating} OVR</strong></div>
+        </div>
+        <div class="p-ovr"><div class="ovr-num">${player.rating}</div><div class="ovr-lbl">OVR</div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px;">
+      <div class="section-label" style="margin-bottom:8px;">Bid Status · ${bidsIn.length}/${eligible.length} received</div>
+      <div class="bids-grid">${bidRows}</div>
+    </div>
+    <button class="btn btn-gold" onclick="hostReviewBids()" ${allIn?'':'disabled'}>${allIn?'Review Bids →':'Waiting for bids…'}</button>
+    ${!allIn&&eligible.length>0?`<button class="btn btn-ghost" onclick="hostReviewBids()" style="margin-top:4px;font-size:11px;padding:10px;">Force review now</button>`:''}
+  `;
+}
+
+function renderHostReview(g){
+  const player=PLAYERS.find(p=>p.name===g.currentPlayer);
+  if(!player)return;
+  const slot=g.auctionSlots[g.slotIndex];
+  const bids=g.bids||{};
+  const participants=g.participants||[];
+  const eligible=participants.filter(nm=>!isLockedOut(nm,player,g));
+  const bidVals={};
+  eligible.forEach(nm=>{bidVals[nm]=Number(bids[nm]??0);});
+  const maxBid=eligible.length>0?Math.max(...eligible.map(nm=>bidVals[nm])):0;
+  const winners=eligible.filter(nm=>bidVals[nm]===maxBid&&maxBid>0);
+  const isTie=winners.length>1;
+  const allPass=maxBid===0||eligible.length===0;
+
+  const sorted=[...participants].sort((a,b)=>{
+    const av=isLockedOut(a,player,g)?-2:Number(bids[a]??0);
+    const bv=isLockedOut(b,player,g)?-2:Number(bids[b]??0);
+    return bv-av;
+  });
+
+  const rows=sorted.map(nm=>{
+    const i=participants.indexOf(nm);
+    const col=PALETTE[i%PALETTE.length].color;
+    const locked=isLockedOut(nm,player,g);
+    const bid=locked?null:Number(bids[nm]??0);
+    const isWinner=winners.includes(nm);
+    return `<div class="bid-row ${isWinner?'winner-row':''} ${locked?'locked-row':''}">
+      <div class="bid-row-name" style="color:${col}">${nm}${locked?' 🔒':''}</div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="bid-row-amount">${locked?'—':bid>0?fmt(bid):'PASS'}</div>
+        ${isWinner?'<span class="winner-badge-s">WINNER ✓</span>':''}
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('host-auction-stage').innerHTML=`
+    <div class="player-card">
+      <div class="card-banner"><div class="card-pos-label">Going Once…</div><div class="card-round">${slot.label}</div></div>
+      <div class="revealed-body">
+        <div class="p-emoji">${getSlotEmoji(slot.slotType)}</div>
+        <div class="p-info">
+          <div class="p-name">${player.name}</div>
+          <span class="pos-badge">${player.subPos}</span>
+          <div class="p-meta" style="margin-top:4px">${player.nat} ${player.club} · <strong>${player.rating} OVR</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px;">
+      <div class="section-label" style="margin-bottom:8px;">📋 Bid Results</div>
+      ${isTie&&!allPass?`<div style="color:var(--red);font-size:11px;text-align:center;padding:6px;background:rgba(224,62,62,0.08);border-radius:7px;margin-bottom:8px;">🔁 Tie between ${winners.join(' & ')} — send them to a tiebreaker</div>`:''}
+      <div class="bids-grid">${rows}</div>
+      ${allPass?'<div style="text-align:center;color:var(--muted);font-size:12px;padding:6px 0;">All passed — player goes unsold.</div>':''}
+    </div>
+    ${allPass?`<button class="btn btn-green" onclick="hostConfirmUnsold()">Continue →</button>`:''}
+    ${!isTie&&!allPass?`<button class="btn btn-green" onclick="hostConfirmSale()">✓ Confirm Sale to ${winners[0]}</button>`:''}
+    ${isTie&&!allPass?`<button class="btn btn-gold" onclick="hostStartTiebreak()">🔁 Start Tiebreaker Round →</button>`:''}
+    <button class="btn btn-ghost" onclick="hostBackToBidding()">← Re-enter Bids</button>
+  `;
+}
+
+function renderHostTiebreak(g){
+  const player=PLAYERS.find(p=>p.name===g.currentPlayer);
+  if(!player)return;
+  const slot=g.auctionSlots[g.slotIndex];
+  const tiedNames=g.tiedNames||[];
+  const bids=g.bids||{};
+  const bidsIn=tiedNames.filter(nm=>bids[nm]!==undefined&&bids[nm]!==null&&bids[nm]!=='');
+  const allIn=tiedNames.length>0&&bidsIn.length===tiedNames.length;
+  const participants=g.participants||[];
+
+  const tbRows=tiedNames.map(nm=>{
+    const i=participants.indexOf(nm);
+    const col=PALETTE[i%PALETTE.length].color;
+    const has=bids[nm]!==undefined&&bids[nm]!==null&&bids[nm]!=='';
+    return `<div class="bid-row">
+      <div class="bid-row-name" style="color:${col}">${nm}</div>
+      ${has
+        ?`<span class="bid-row-status" style="background:rgba(76,175,116,0.15);color:var(--green)">BID IN ✓</span>`
+        :`<span class="bid-row-status waiting-badge">WAITING…</span>`}
+    </div>`;
+  }).join('');
+
+  document.getElementById('host-auction-stage').innerHTML=`
+    <div class="player-card">
+      <div class="card-banner"><div class="card-pos-label">🔁 Tiebreaker</div><div class="card-round">${slot.label}</div></div>
+      <div class="revealed-body">
+        <div class="p-emoji">${getSlotEmoji(slot.slotType)}</div>
+        <div class="p-info">
+          <div class="p-name">${player.name}</div>
+          <span class="pos-badge">${player.subPos}</span>
+          <div class="p-meta" style="margin-top:4px">${player.nat} ${player.club} · <strong>${player.rating} OVR</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px;">
+      <div class="section-label" style="margin-bottom:4px;">Tiebreaker Bids · ${bidsIn.length}/${tiedNames.length} received</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">Tied players are re-bidding on their own devices</div>
+      <div class="bids-grid">${tbRows}</div>
+    </div>
+    <button class="btn btn-gold" onclick="hostReviewTiebreak()" ${allIn?'':'disabled'}>${allIn?'Review Tiebreaker →':'Waiting for tiebreaker bids…'}</button>
+    ${!allIn?`<button class="btn btn-ghost" onclick="hostReviewTiebreak()" style="margin-top:4px;font-size:11px;padding:10px;">Force review now</button>`:''}
+  `;
+}
+
+function renderHostRosters(g){
+  const sec=document.getElementById('host-roster-section');
+  const has=(g.participants||[]).some(nm=>(g.rosters[nm]||[]).length>0);
+  if(!has){sec.innerHTML='';return;}
+  let html=`<div class="divider"></div><div class="section-label" style="margin-bottom:8px;">Current Rosters</div><div class="roster-wrap">`;
+  (g.participants||[]).forEach((nm,i)=>{
+    const items=g.rosters[nm]||[];
+    if(!items.length)return;
+    const col=PALETTE[i%PALETTE.length].color;
+    const bg=PALETTE[i%PALETTE.length].bg+'0.14)';
+    const ovr=items.reduce((s,it)=>{const pl=PLAYERS.find(p=>p.name===it.playerName);return s+(pl?pl.rating:0);},0);
+    html+=`<div class="roster-card">
+      <div class="roster-hdr" style="background:${bg};color:${col}">
+        <span>${nm}</span><span style="font-size:9px;opacity:0.8">${items.length}/${MAX_SQUAD} · OVR ${ovr}</span>
+      </div>
+      <div class="roster-items">
+        ${items.map(it=>`<div class="roster-item">
+          <span class="r-pos">${it.subPos}</span>
+          <span class="r-name">${it.playerName}</span>
+          <span class="r-price">${fmt(it.price)}</span>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  });
+  html+=`</div>`;
+  sec.innerHTML=html;
+}
+
+// ── PLAYER RENDER ─────────────────────────────────────────────────────────────
+function renderPlayerView(g){
+  const {phase,participants=[],auctionSlots=[],slotIndex=0,currentPlayer,bids={},budgets={},rosters={}}=g;
+  const myBudget=budgets[myName]??BUDGET;
+  const myRoster=rosters[myName]||[];
+
+  document.getElementById('player-budget-val').textContent=fmt(myBudget);
+  document.getElementById('player-squad-count').textContent=`${myRoster.length} / ${MAX_SQUAD} players`;
+
+  if(phase==='lobby'){
+    showScreen('screen-player-waiting');
+    const others=participants.filter(n=>n!==myName);
+    document.getElementById('player-waiting-msg').textContent='Waiting for the host to start the auction…';
+    document.getElementById('player-waiting-others').innerHTML=others.length>0
+      ?`<div class="section-label">Also joined</div><div class="card" style="padding:8px 14px">${others.map((nm,i)=>{
+          const idx=participants.indexOf(nm);
+          const col=PALETTE[idx%PALETTE.length].color;
+          return `<div class="player-row"><div class="player-dot" style="background:${col}"></div><div class="player-row-name">${nm}</div></div>`;
+        }).join('')}</div>`:'';
+    return;
+  }
+
+  if(phase==='complete'){showScreen('screen-complete');renderCompleteScreen(g);return;}
+
+  showScreen('screen-player-game');
+
+  if(phase==='pre-reveal'){
+    const slot=auctionSlots[slotIndex];
+    document.getElementById('player-auction-stage').innerHTML=`
+      <div class="player-card">
+        <div class="card-banner"><div class="card-pos-label">${slot.label}</div><div class="card-round">Round ${slotIndex+1} of ${auctionSlots.length}</div></div>
+        <div class="mystery-body">
+          <div class="mystery-icon">❓</div>
+          <div><div class="mystery-title">Mystery<br>Player</div><div class="mystery-hint">Host is about to reveal…</div></div>
+        </div>
+      </div>
+      <div class="waiting-screen" style="padding:20px 0"><div class="spinner"></div><div class="waiting-sub">Waiting for host to reveal the ${slot.label.toLowerCase()}…</div></div>
+    `;
+    return;
+  }
+
+  if(phase==='bidding'){
+    const player=PLAYERS.find(p=>p.name===currentPlayer);
+    if(!player)return;
+    const slot=auctionSlots[slotIndex];
+    const locked=isLockedOut(myName,player,g);
+    const myBid=bids[myName];
+    const hasBid=myBid!==undefined&&myBid!==null&&myBid!=='';
+    const myCol=pHex(myName,participants);
+
+    let bidSection='';
+    if(locked){
+      const reason=myRoster.length>=MAX_SQUAD?'SQUAD FULL':'ALREADY HAVE '+player.subPos;
+      bidSection=`<div class="locked-msg"><div class="lock-icon">🔒</div><div class="lock-text">${reason}</div></div>`;
+    } else if(hasBid){
+      bidSection=`<div class="bid-submitted-msg">
+        <div class="check">✅</div>
+        <div class="msg">Bid Submitted</div>
+        <div class="submsg">${Number(myBid)>0?fmt(Number(myBid)):'You passed'} · Waiting for host to review…</div>
+      </div>
+      <button class="btn btn-ghost" onclick="playerChangeBid()" style="font-size:12px;padding:10px;">Change my bid</button>`;
+    } else {
+      bidSection=`<div class="bid-card">
+        <div class="bid-card-title">Your Sealed Bid · Millions</div>
+        <input type="number" class="bid-number-input" id="player-bid-input" placeholder="0" min="0" max="${myBudget}"
+          onfocus="this.style.borderColor='${myCol}'" onblur="this.style.borderColor=''">
+        <div class="bid-hint">Enter 0 to pass · Max ${fmt(myBudget)}</div>
+        <button class="btn btn-gold" onclick="playerSubmitBid()">Submit Bid →</button>
+      </div>`;
+    }
+
+    document.getElementById('player-auction-stage').innerHTML=`
+      <div class="player-card">
+        <div class="card-banner"><div class="card-pos-label">${slot.label}</div><div class="card-round">${player.nat} ${player.club}</div></div>
+        <div class="revealed-body">
+          <div class="p-emoji">${getSlotEmoji(slot.slotType)}</div>
+          <div class="p-info">
+            <div class="p-name">${player.name}</div>
+            <span class="pos-badge">${player.subPos}</span>
+            <div class="p-meta" style="margin-top:4px">${player.key}<br><strong>${player.rating} OVR</strong></div>
+          </div>
+          <div class="p-ovr"><div class="ovr-num">${player.rating}</div><div class="ovr-lbl">OVR</div></div>
+        </div>
+      </div>
+      ${bidSection}
+    `;
+    return;
+  }
+
+  if(phase==='reviewing'){
+    const player=PLAYERS.find(p=>p.name===currentPlayer);
+    document.getElementById('player-auction-stage').innerHTML=`
+      <div class="player-card">
+        <div class="card-banner"><div class="card-pos-label">Going Once…</div></div>
+        <div class="revealed-body">
+          <div class="p-emoji">${getSlotEmoji((auctionSlots[slotIndex]||{}).slotType||'DEF')}</div>
+          <div class="p-info"><div class="p-name">${player?player.name:'—'}</div>${player?`<span class="pos-badge">${player.subPos}</span>`:''}</div>
+        </div>
+      </div>
+      <div class="waiting-screen" style="padding:20px 0"><div class="spinner"></div><div class="waiting-sub">Host is reviewing the bids…</div></div>
+    `;
+  }
+
+  if(phase==='tiebreak'){
+    const player=PLAYERS.find(p=>p.name===currentPlayer);
+    if(!player)return;
+    const slot=auctionSlots[slotIndex];
+    const tiedNames=g.tiedNames||[];
+    const isTied=tiedNames.includes(myName);
+    const myBid=bids[myName];
+    const hasBid=myBid!==undefined&&myBid!==null&&myBid!=='';
+    const myCol=pHex(myName,participants);
+
+    let tbSection='';
+    if(!isTied){
+      tbSection=`<div class="waiting-screen" style="padding:20px 0"><div class="spinner"></div><div class="waiting-sub">Tied players are re-bidding…</div></div>`;
+    } else if(hasBid){
+      tbSection=`<div class="bid-submitted-msg">
+        <div class="check">✅</div>
+        <div class="msg">Tiebreaker Bid Submitted</div>
+        <div class="submsg">${Number(myBid)>0?fmt(Number(myBid)):'You passed'} · Waiting for host…</div>
+      </div>
+      <button class="btn btn-ghost" onclick="playerChangeBid()" style="font-size:12px;padding:10px;">Change my bid</button>`;
+    } else {
+      tbSection=`<div class="bid-card" style="border-color:rgba(224,62,62,0.3);background:rgba(224,62,62,0.05);">
+        <div class="bid-card-title" style="color:var(--red);">🔁 Tiebreaker — Re-bid</div>
+        <input type="number" class="bid-number-input" id="player-bid-input" placeholder="0" min="0" max="${myBudget}"
+          onfocus="this.style.borderColor='${myCol}'" onblur="this.style.borderColor=''">
+        <div class="bid-hint">Submit a new sealed bid · Max ${fmt(myBudget)}</div>
+        <button class="btn btn-gold" onclick="playerSubmitBid()">Submit Tiebreaker →</button>
+      </div>`;
+    }
+
+    document.getElementById('player-auction-stage').innerHTML=`
+      <div class="player-card">
+        <div class="card-banner" style="background:linear-gradient(135deg,#8b2020,var(--red));">
+          <div class="card-pos-label">🔁 Tiebreaker</div>
+          <div class="card-round">${player.nat} ${player.club}</div>
+        </div>
+        <div class="revealed-body">
+          <div class="p-emoji">${getSlotEmoji(slot.slotType)}</div>
+          <div class="p-info">
+            <div class="p-name">${player.name}</div>
+            <span class="pos-badge">${player.subPos}</span>
+            <div class="p-meta" style="margin-top:4px">${player.key}<br><strong>${player.rating} OVR</strong></div>
+          </div>
+          <div class="p-ovr"><div class="ovr-num">${player.rating}</div><div class="ovr-lbl">OVR</div></div>
+        </div>
+      </div>
+      ${tbSection}
+    `;
+  }
+}
+
+// ── POSITION LOCK LOGIC ───────────────────────────────────────────────────────
+function isLockedOut(name,player,g){
+  const roster=g.rosters[name]||[];
+  if(roster.length>=MAX_SQUAD)return true;
+  if(roster.some(it=>it.subPos===player.subPos))return true;
+  return false;
+}
+
+// ── HOST ACTIONS ──────────────────────────────────────────────────────────────
+window.hostStartGame = async () => {
+  if(!localGame)return;
+  const participants=localGame.participants||[];
+  if(participants.length<1)return;
+  const n=participants.length;
+
+  // Build auction slots now that we know player count
+  const auctionSlots=[
+    ...Array(n*3).fill(null).map(()=>({slotType:'DEF',label:'Defender'})),
+    ...Array(n*3).fill(null).map(()=>({slotType:'MID',label:'Midfielder'})),
+    ...Array(n).fill(null).map(()=>({slotType:'ST',label:'Striker'})),
+  ];
+
+  // Build host-local shuffled queues
+  hostQueues={
+    DEF:shuffle(PLAYERS.filter(p=>p.slotType==='DEF')).map(p=>p.name),
+    MID:shuffle(PLAYERS.filter(p=>p.slotType==='MID')).map(p=>p.name),
+    ST: shuffle(PLAYERS.filter(p=>p.slotType==='ST')).map(p=>p.name),
+  };
+
+  await update(ref(db,`rooms/${myRoomCode}`),{phase:'pre-reveal',auctionSlots,slotIndex:0});
+};
+
+window.hostReveal = async () => {
+  if(!localGame||!hostQueues)return;
+  const slot=localGame.auctionSlots[localGame.slotIndex];
+  const q=hostQueues[slot.slotType];
+  if(!q||!q.length)return;
+  const bids={};
+  (localGame.participants||[]).forEach(nm=>{bids[nm]=null;});
+  await update(ref(db,`rooms/${myRoomCode}`),{phase:'bidding',currentPlayer:q[0],bids});
+};
+
+window.hostSkip = async () => {
+  if(!localGame||!hostQueues)return;
+  const slot=localGame.auctionSlots[localGame.slotIndex];
+  const q=hostQueues[slot.slotType];
+  if(q&&q.length>1)q.push(q.shift());
+  renderHostPreReveal(localGame);
+};
+
+window.hostReviewBids = async () => {
+  await update(ref(db,`rooms/${myRoomCode}`),{phase:'reviewing'});
+};
+
+window.hostBackToBidding = async () => {
+  const bids={};
+  (localGame.participants||[]).forEach(nm=>{bids[nm]=null;});
+  await update(ref(db,`rooms/${myRoomCode}`),{phase:'bidding',bids});
+};
+
+window.hostConfirmSale = async () => {
+  if(!localGame)return;
+  const player=PLAYERS.find(p=>p.name===localGame.currentPlayer);
+  if(!player)return;
+  const bids=localGame.bids||{};
+  const eligible=(localGame.participants||[]).filter(nm=>!isLockedOut(nm,player,localGame));
+  if(!eligible.length){await hostAdvance(localGame.budgets,localGame.rosters);return;}
+  const maxBid=Math.max(...eligible.map(nm=>Number(bids[nm]??0)));
+  const winner=eligible.find(nm=>Number(bids[nm]??0)===maxBid);
+  if(!winner)return;
+  const newBudgets={...localGame.budgets};
+  newBudgets[winner]=(newBudgets[winner]??BUDGET)-maxBid;
+  const newRosters=JSON.parse(JSON.stringify(localGame.rosters));
+  newRosters[winner]=[...(newRosters[winner]||[]),{playerName:player.name,subPos:player.subPos,price:maxBid}];
+  await hostAdvance(newBudgets,newRosters);
+};
+
+window.hostConfirmUnsold = async () => {
+  await hostAdvance(localGame.budgets,localGame.rosters);
+};
+
+window.hostStartTiebreak = async () => {
+  if(!localGame)return;
+  const player=PLAYERS.find(p=>p.name===localGame.currentPlayer);
+  if(!player)return;
+  const bids=localGame.bids||{};
+  const eligible=(localGame.participants||[]).filter(nm=>!isLockedOut(nm,player,localGame));
+  const maxBid=Math.max(...eligible.map(nm=>Number(bids[nm]??0)));
+  const tiedNames=eligible.filter(nm=>Number(bids[nm]??0)===maxBid&&maxBid>0);
+  // Reset bids to null for everyone — tied players will re-bid
+  const newBids={};
+  (localGame.participants||[]).forEach(nm=>{newBids[nm]=null;});
+  await update(ref(db,`rooms/${myRoomCode}`),{phase:'tiebreak',tiedNames,bids:newBids});
+};
+
+window.hostReviewTiebreak = async () => {
+  if(!localGame)return;
+  const player=PLAYERS.find(p=>p.name===localGame.currentPlayer);
+  if(!player)return;
+  const tiedNames=localGame.tiedNames||[];
+  const bids=localGame.bids||{};
+  const tbVals={};
+  tiedNames.forEach(nm=>{tbVals[nm]=Number(bids[nm]??0);});
+  const maxNew=tiedNames.length>0?Math.max(...tiedNames.map(nm=>tbVals[nm])):0;
+  const newWinners=tiedNames.filter(nm=>tbVals[nm]===maxNew&&maxNew>0);
+  const allPassedAgain=maxNew===0;
+
+  if(allPassedAgain){
+    // All tied players passed again — unsold
+    await update(ref(db,`rooms/${myRoomCode}`),{phase:'reviewing',tiedNames:null});
+    return;
+  }
+
+  if(newWinners.length===1){
+    // Clear winner from tiebreaker — go to reviewing with updated bids visible
+    const updatedBids={...localGame.bids};
+    await update(ref(db,`rooms/${myRoomCode}`),{phase:'reviewing',bids:updatedBids,tiedNames:null});
+    return;
+  }
+
+  if(newWinners.length>1){
+    // Still tied — check if bids are identical to previous tie (infinite loop prevention)
+    // Just do another tiebreak round automatically
+    const newBids={};
+    (localGame.participants||[]).forEach(nm=>{newBids[nm]=null;});
+    await update(ref(db,`rooms/${myRoomCode}`),{phase:'tiebreak',tiedNames:newWinners,bids:newBids});
+  }
+};
+
+async function hostAdvance(newBudgets,newRosters){
+  if(!localGame||!hostQueues)return;
+  const slot=localGame.auctionSlots[localGame.slotIndex];
+  hostQueues[slot.slotType].shift();
+  const newIdx=localGame.slotIndex+1;
+  const done=newIdx>=localGame.auctionSlots.length;
+  await update(ref(db,`rooms/${myRoomCode}`),{
+    phase:done?'complete':'pre-reveal',
+    slotIndex:newIdx,
+    currentPlayer:null,
+    bids:{},
+    tiedNames:null,
+    budgets:newBudgets,
+    rosters:newRosters,
+  });
+}
+
+// ── PLAYER ACTIONS ────────────────────────────────────────────────────────────
+window.playerSubmitBid = async () => {
+  const input=document.getElementById('player-bid-input');
+  if(!input)return;
+  const val=parseFloat(input.value)||0;
+  if(val<0||val>(localGame?.budgets[myName]??BUDGET)){alert('Bid exceeds your remaining budget!');return;}
+  // During tiebreak, only tied players should submit
+  if(localGame?.phase==='tiebreak'){
+    const tiedNames=localGame.tiedNames||[];
+    if(!tiedNames.includes(myName))return;
+  }
+  await update(ref(db,`rooms/${myRoomCode}/bids`),{[myName]:val});
+};
+
+window.playerChangeBid = async () => {
+  await update(ref(db,`rooms/${myRoomCode}/bids`),{[myName]:null});
+};
+
+// ── COMPLETE SCREEN ───────────────────────────────────────────────────────────
+function calcOvrG(nm,g){return(g.rosters[nm]||[]).reduce((s,it)=>{const p=PLAYERS.find(x=>x.name===it.playerName);return s+(p?p.rating:0);},0);}
+function calcSpendG(nm,g){return BUDGET-(g.budgets[nm]??BUDGET);}
+function calcValueG(nm,g){
+  const roster=g.rosters[nm]||[];
+  if(!roster.length)return 0;
+  const avgOvr=calcOvrG(nm,g)/roster.length;
+  const avgSpend=calcSpendG(nm,g)/roster.length;
+  if(avgSpend===0)return avgOvr>0?9999:0;
+  return avgOvr/avgSpend;
+}
+
+function renderCompleteScreen(g){
+  const {participants=[],rosters={},budgets={}}=g;
+  const ranked=[...participants].sort((a,b)=>{
+    const d=calcOvrG(b,g)-calcOvrG(a,g);
+    return d!==0?d:calcSpendG(a,g)-calcSpendG(b,g);
+  });
+  const podOrder=ranked.length>=3?[ranked[1],ranked[0],ranked[2]]:ranked.length===2?[ranked[1],ranked[0],null]:[null,ranked[0],null];
+  const pcs=['p2','p1','p3'],medals=['🥈','🥇','🥉'],heights=[65,90,48];
+
+  let html=`<div style="padding:20px 18px;">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:26px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);text-align:center;margin-bottom:4px;">Final Standings</div>
+    <div style="text-align:center;color:var(--muted);font-size:11px;margin-bottom:16px;">Ranked by total squad OVR · Tiebreaker: lower spend</div>
+    <div class="podium">`;
+  podOrder.forEach((nm,di)=>{
+    if(!nm)return;
+    const i=participants.indexOf(nm);
+    const col=PALETTE[i%PALETTE.length].color;
+    html+=`<div class="pod-slot">
+      <div class="pod-name" style="color:${col}">${nm}</div>
+      <div class="pod-ovr">OVR ${calcOvrG(nm,g)}</div>
+      <div class="pod-block ${pcs[di]}" style="height:${heights[di]}px">
+        <div class="pod-medal">${medals[di]}</div>
+        <div class="pod-pos ${pcs[di]}">${pcs[di]==='p1'?'1ST':pcs[di]==='p2'?'2ND':'3RD'}</div>
+      </div>
+      <div class="pod-spend">${fmt(calcSpendG(nm,g))} spent</div>
+    </div>`;
+  });
+  html+=`</div>`;
+  ranked.slice(3).forEach((nm,i)=>{
+    const pi=participants.indexOf(nm);
+    const col=PALETTE[pi%PALETTE.length].color;
+    const emoji=['🪵','💀','🪑'][i]||'🪵';
+    html+=`<div style="border:1px solid rgba(255,255,255,0.07);border-radius:9px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.02);margin-top:8px;">
+      <div style="display:flex;align-items:center;gap:10px;"><div style="font-size:20px">${emoji}</div>
+        <div><div style="font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${col}">${nm}</div>
+          <div style="font-size:9px;color:var(--muted)">${i+4}TH PLACE</div></div></div>
+      <div style="text-align:right"><div style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:16px;color:var(--muted)">OVR ${calcOvrG(nm,g)}</div>
+        <div style="font-size:9px;color:var(--muted)">${fmt(calcSpendG(nm,g))} spent</div></div>
+    </div>`;
+  });
+  html+=`</div>`;
+
+  // Value ranking
+  const vRanked=[...participants].sort((a,b)=>calcValueG(b,g)-calcValueG(a,g));
+  const vEmojis=['💎','🏅','👍','😐','😬','💸'];
+  html+=`<div style="padding:0 18px 16px;">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:18px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:3px;">💰 Value for Money</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px;">Avg OVR ÷ Avg spend per player</div>`;
+  vRanked.forEach((nm,i)=>{
+    const pi=participants.indexOf(nm);
+    const col=PALETTE[pi%PALETTE.length].color;
+    const roster=rosters[nm]||[];
+    const avgOvr=roster.length?(calcOvrG(nm,g)/roster.length).toFixed(1):'0';
+    const avgSpend=roster.length?(calcSpendG(nm,g)/roster.length).toFixed(1):'0';
+    const val=calcValueG(nm,g);
+    html+=`<div class="value-row">
+      <div class="v-rank">${vEmojis[i]||'·'}</div>
+      <div class="v-info">
+        <div class="v-name" style="color:${col}">${nm}</div>
+        <div class="v-detail">Avg OVR ${avgOvr} · Avg spend $${avgSpend}M · ${roster.length} players</div>
+      </div>
+      <div><div class="v-score" style="color:${col}">${val===9999?'∞':val.toFixed(3)}</div><div class="v-score-lbl">OVR/$M</div></div>
+    </div>`;
+  });
+  html+=`</div>`;
+
+  // Pitches
+  html+=`<div style="padding:0 18px 16px;"><div class="section-label" style="margin-bottom:10px;">Squad Pitches · 3-3-1</div>`;
+  participants.forEach((nm,i)=>{
+    const col=PALETTE[i%PALETTE.length].color;
+    const light=PALETTE[i%PALETTE.length].light;
+    const bg=PALETTE[i%PALETTE.length].bg+'0.18)';
+    const items=rosters[nm]||[];
+    const defs=items.filter(it=>{const p=PLAYERS.find(x=>x.name===it.playerName);return p&&p.slotType==='DEF';});
+    const mids=items.filter(it=>{const p=PLAYERS.find(x=>x.name===it.playerName);return p&&p.slotType==='MID';});
+    const sts=items.filter(it=>{const p=PLAYERS.find(x=>x.name===it.playerName);return p&&p.slotType==='ST';});
+    function rowPos(count,y){return Array.from({length:count},(_,idx)=>({x:(100/(count+1))*(idx+1),y}));}
+    const placed=[];
+    rowPos(defs.length,72).forEach((pos,idx)=>{if(defs[idx])placed.push({...pos,item:defs[idx]});});
+    rowPos(mids.length,45).forEach((pos,idx)=>{if(mids[idx])placed.push({...pos,item:mids[idx]});});
+    rowPos(sts.length,18).forEach((pos,idx)=>{if(sts[idx])placed.push({...pos,item:sts[idx]});});
+    const tokens=placed.map(slot=>{
+      const pl=PLAYERS.find(x=>x.name===slot.item.playerName);
+      if(!pl)return '';
+      const initials=pl.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+      const surname=pl.name.split(' ').slice(-1)[0];
+      return `<div class="p-token" style="left:${slot.x}%;top:${slot.y}%">
+        <div class="t-circle" style="background:${col};border-color:${light}">${initials}</div>
+        <div class="t-name">${surname}</div>
+        <div class="t-pos">${pl.subPos}·${pl.rating}</div>
+      </div>`;
+    }).join('');
+    html+=`<div class="pitch-card">
+      <div class="pitch-hdr" style="background:${bg};color:${col}">
+        <span>${nm}</span><span style="font-size:10px;opacity:0.8">OVR ${calcOvrG(nm,g)} · ${fmt(calcSpendG(nm,g))} spent</span>
+      </div>
+      <div class="pitch-graphic">
+        <svg class="pitch-svg" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <rect width="300" height="200" fill="#0d5c2e"/>
+          <rect x="0" y="0" width="30" height="200" fill="rgba(0,0,0,0.06)"/>
+          <rect x="60" y="0" width="30" height="200" fill="rgba(0,0,0,0.06)"/>
+          <rect x="120" y="0" width="30" height="200" fill="rgba(0,0,0,0.06)"/>
+          <rect x="180" y="0" width="30" height="200" fill="rgba(0,0,0,0.06)"/>
+          <rect x="240" y="0" width="30" height="200" fill="rgba(0,0,0,0.06)"/>
+          <rect x="8" y="8" width="284" height="184" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+          <line x1="8" y1="100" x2="292" y2="100" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
+          <circle cx="150" cy="100" r="24" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+          <circle cx="150" cy="100" r="2" fill="rgba(255,255,255,0.5)"/>
+          <rect x="90" y="8" width="120" height="44" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+          <rect x="116" y="8" width="68" height="20" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
+          <rect x="90" y="148" width="120" height="44" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+          <rect x="116" y="172" width="68" height="20" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
+        </svg>
+        <div class="pitch-tokens">${tokens}</div>
+      </div>
+    </div>`;
+  });
+  html+=`</div>`;
+
+  if(myRole==='host'){
+    html+=`<div style="padding:0 18px 24px;"><button class="btn btn-gold" onclick="hostNewGame()">🔄 New Game</button></div>`;
+  }
+
+  document.getElementById('complete-content').innerHTML=html;
+}
+
+window.hostNewGame = async () => {
+  await set(ref(db,`rooms/${myRoomCode}`),null);
+  myRoomCode=null;myRole=null;myName=null;localGame=null;hostQueues=null;
+  document.getElementById('hdr-role').textContent='';
+  showScreen('screen-home');
+};
+
+// ── MUSIC ─────────────────────────────────────────────────────────────────────
+let audioCtx=null,musicPlaying=false,musicNodes=[],musicScheduler=null;
+const PENTATONIC=[0,2,4,7,9],BASE_FREQ=130.81;
+function pentatonicFreq(d,o){const st=PENTATONIC[d%5]+Math.floor(d/5)*12;return BASE_FREQ*Math.pow(2,(st+o*12)/12);}
+function initAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();}
+function makeReverb(ctx,dur,dec){const r=ctx.sampleRate,l=r*dur,im=ctx.createBuffer(2,l,r);for(let ch=0;ch<2;ch++){const d=im.getChannelData(ch);for(let i=0;i<l;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/l,dec);}const c=ctx.createConvolver();c.buffer=im;return c;}
+function playErhu(ctx,dest,freq,t,dur,gain){const o1=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o1.type='sawtooth';o1.frequency.setValueAtTime(freq,t);o1.frequency.setTargetAtTime(freq*1.003,t+0.05,0.3);o2.type='sine';o2.frequency.setValueAtTime(freq*2.01,t);f.type='bandpass';f.frequency.value=freq*3;f.Q.value=2;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+0.08);g.gain.setTargetAtTime(gain*0.7,t+0.1,dur*0.4);g.gain.linearRampToValueAtTime(0,t+dur);[o1,o2].forEach(o=>{o.connect(f);o.start(t);o.stop(t+dur+0.1);});f.connect(g);g.connect(dest);musicNodes.push(o1,o2,g,f);}
+function playGuqin(ctx,dest,freq,t,gain){const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type='triangle';o.frequency.value=freq;f.type='lowpass';f.frequency.value=freq*4;f.Q.value=1;g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(0.001,t+3.5);o.connect(f);f.connect(g);g.connect(dest);o.start(t);o.stop(t+3.6);musicNodes.push(o,g,f);}
+function playGong(ctx,dest,freq,t,gain){const o1=ctx.createOscillator(),o2=ctx.createOscillator(),o3=ctx.createOscillator(),g=ctx.createGain();o1.type='sine';o1.frequency.setValueAtTime(freq,t);o1.frequency.exponentialRampToValueAtTime(freq*0.85,t+1.5);o2.type='sine';o2.frequency.setValueAtTime(freq*2.76,t);o2.frequency.exponentialRampToValueAtTime(freq*2.3,t+1);o3.type='sine';o3.frequency.setValueAtTime(freq*5.4,t);g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(0.001,t+4.5);[o1,o2,o3].forEach(o=>{o.connect(g);o.start(t);o.stop(t+5);});g.connect(dest);musicNodes.push(o1,o2,o3,g);}
+function playWoodblock(ctx,dest,t,gain){const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type='square';o.frequency.value=800+Math.random()*200;f.type='bandpass';f.frequency.value=900;f.Q.value=8;g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.08);o.connect(f);f.connect(g);g.connect(dest);o.start(t);o.stop(t+0.1);musicNodes.push(o,g,f);}
+function createDronePad(ctx,dest){[65.4,98.0,130.8].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),fl=ctx.createBiquadFilter();o.type='sine';o.frequency.value=f*(1+(Math.random()-0.5)*0.002);fl.type='lowpass';fl.frequency.value=300;g.gain.value=0;g.gain.linearRampToValueAtTime(0.06/(i+1),ctx.currentTime+3);o.connect(fl);fl.connect(g);g.connect(dest);o.start();musicNodes.push(o,g,fl);});}
+function scheduleMusic(){
+  if(!musicPlaying||!audioCtx)return;
+  const BPM=52,BEAT=60/BPM,now=audioCtx.currentTime;
+  const reverb=makeReverb(audioCtx,3.5,2.5);
+  const rvg=audioCtx.createGain();rvg.gain.value=0.45;reverb.connect(rvg);rvg.connect(audioCtx.destination);
+  const dry=audioCtx.createGain();dry.gain.value=0.55;dry.connect(audioCtx.destination);
+  const wet=audioCtx.createGain();wet.gain.value=1;wet.connect(reverb);wet.connect(dry);
+  musicNodes.push(reverb,rvg,dry,wet);
+  createDronePad(audioCtx,wet);
+  playGong(audioCtx,wet,55,now,0.5);
+  const pat=[[4,1,2,false],[2,1,1,true],[0,1,2,false],[2,1,1,true],[3,1,2,false],[4,1,1,true],[2,1,3,false],[0,2,2,false],[4,1,1,true],[3,1,2,false],[2,1,1,true],[0,1,2,false],[1,1,1,true],[0,1,4,false],[4,1,1,true],[3,1,2,false],[4,1,1,true],[2,1,2,false],[0,2,1,true],[4,1,2,false],[3,1,1,true],[0,1,4,false]];
+  let t=now+1,total=0;
+  pat.forEach(([d,o,b,isP])=>{const freq=pentatonicFreq(d,o);if(isP)playGuqin(audioCtx,wet,freq,t,0.18);else playErhu(audioCtx,wet,freq,t,b*BEAT*0.85,0.14);total+=b;t+=b*BEAT;});
+  [0,2,3.5,6,8,9.5,12,14,15.5].forEach(b=>playWoodblock(audioCtx,dry,now+1+b*BEAT,0.06));
+  playGong(audioCtx,wet,41.2,now+8*BEAT,0.2);
+  musicScheduler=setTimeout(scheduleMusic,(total*BEAT+0.5)*1000);
+}
+function startMusic(){initAudio();if(audioCtx.state==='suspended')audioCtx.resume();musicPlaying=true;scheduleMusic();const btn=document.querySelector('.music-btn');if(btn){btn.textContent='🎵 MUSIC';btn.style.color='var(--gold)';btn.style.borderColor='var(--gold)';}}
+function stopMusic(){musicPlaying=false;if(musicScheduler){clearTimeout(musicScheduler);musicScheduler=null;}musicNodes.forEach(n=>{try{n.stop&&n.stop();n.disconnect&&n.disconnect();}catch(e){}});musicNodes=[];const btn=document.querySelector('.music-btn');if(btn){btn.textContent='🔇 MUSIC';btn.style.color='var(--muted)';btn.style.borderColor='var(--gold-dim)';}}
+window.toggleMusic=()=>{musicPlaying?stopMusic():startMusic();};
+</script>
+</body>
+</html>
