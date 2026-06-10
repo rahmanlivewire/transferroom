@@ -1258,5 +1258,25 @@ function startMusic(){initAudio();if(audioCtx.state==='suspended')audioCtx.resum
 function stopMusic(){musicPlaying=false;if(musicScheduler){clearTimeout(musicScheduler);musicScheduler=null;}musicNodes.forEach(n=>{try{n.stop&&n.stop();n.disconnect&&n.disconnect();}catch(e){}});musicNodes=[];const btn=document.querySelector('.music-btn');if(btn){btn.textContent='🔇 MUSIC';btn.style.color='var(--muted)';btn.style.borderColor='var(--gold-dim)';}}
 window.toggleMusic=()=>{musicPlaying?stopMusic():startMusic();};
 </script>
+
+<!-- Bridge: expose module functions as true globals for inline onclick handlers -->
+<script>
+function showScreen(id){ window.showScreen && window.showScreen(id); }
+function hostCreateRoom(){ window.hostCreateRoom && window.hostCreateRoom(); }
+function hostStartGame(){ window.hostStartGame && window.hostStartGame(); }
+function hostReveal(){ window.hostReveal && window.hostReveal(); }
+function hostSkip(){ window.hostSkip && window.hostSkip(); }
+function hostReviewBids(){ window.hostReviewBids && window.hostReviewBids(); }
+function hostBackToBidding(){ window.hostBackToBidding && window.hostBackToBidding(); }
+function hostConfirmSale(){ window.hostConfirmSale && window.hostConfirmSale(); }
+function hostConfirmUnsold(){ window.hostConfirmUnsold && window.hostConfirmUnsold(); }
+function hostStartTiebreak(){ window.hostStartTiebreak && window.hostStartTiebreak(); }
+function hostReviewTiebreak(){ window.hostReviewTiebreak && window.hostReviewTiebreak(); }
+function hostNewGame(){ window.hostNewGame && window.hostNewGame(); }
+function joinGame(){ window.joinGame && window.joinGame(); }
+function playerSubmitBid(){ window.playerSubmitBid && window.playerSubmitBid(); }
+function playerChangeBid(){ window.playerChangeBid && window.playerChangeBid(); }
+function toggleMusic(){ window.toggleMusic && window.toggleMusic(); }
+</script>
 </body>
 </html>
